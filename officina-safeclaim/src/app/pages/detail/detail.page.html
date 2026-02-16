@@ -1,0 +1,91 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/dashboard"></ion-back-button>
+    </ion-buttons>
+    <ion-title>{{ veicolo()?.targa }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  @if (veicolo()) {
+    <ion-card mode="ios" class="ion-no-margin ion-margin-bottom">
+      <ion-card-header>
+        <ion-card-title>{{ veicolo()?.modello }}</ion-card-title>
+        <ion-badge color="primary">{{ veicolo()?.stato }}</ion-badge>
+      </ion-card-header>
+      <ion-card-content>
+        <p><strong>Danno:</strong> {{ veicolo()?.descrizioneDanno }}</p>
+      </ion-card-content>
+    </ion-card>
+
+    <h3 class="section-title">📸 Foto Documentazione</h3>
+    <ion-card mode="ios" class="ion-no-margin ion-margin-bottom">
+      <ion-card-content>
+        <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+          <ion-select label="Fase" label-placement="stacked" #fSelect value="Lavorazione" style="flex: 1;">
+            <ion-select-option value="Ingresso">Ingresso</ion-select-option>
+            <ion-select-option value="Lavorazione">Lavorazione</ion-select-option>
+            <ion-select-option value="Uscita">Uscita</ion-select-option>
+          </ion-select>
+          <input type="file" #fInput (change)="uploadFoto($event, fSelect.value)" style="display:none" accept="image/*">
+          <ion-button (click)="fInput.click()">Carica</ion-button>
+        </div>
+
+        <div class="photo-grid">
+          @for (f of veicolo()?.foto; track f.timestamp) {
+            <div class="photo-container">
+              <img [src]="f.url">
+              <span class="fase-label">{{ f.fase }}</span>
+              <!-- TASTINO X PER RIMUOVERE -->
+              <button class="remove-btn" (click)="rimuoviFoto(f.timestamp)">
+                <ion-icon name="close-outline"></ion-icon>
+              </button>
+            </div>
+          }
+        </div>
+      </ion-card-content>
+    </ion-card>
+
+    <h3 class="section-title">💰 Preventivo</h3>
+    <ion-card mode="ios" class="ion-no-margin ion-margin-bottom">
+      <ion-list>
+        @for (v of veicolo()?.vociPreventivo; track $index) {
+          <ion-item>
+            <ion-label>{{ v.descrizione }}</ion-label>
+            <ion-text slot="end" class="price-tag">{{ v.costo }}€</ion-text>
+            <ion-button slot="end" fill="clear" color="danger" (click)="rimuoviVoce($index)">
+              <ion-icon name="close-circle"></ion-icon>
+            </ion-button>
+          </ion-item>
+        }
+        <ion-item color="light">
+          <ion-label><strong>Totale (IVA incl.)</strong></ion-label>
+          <ion-text slot="end"><strong>{{ calcolaTotale() | number:'1.2-2' }}€</strong></ion-text>
+        </ion-item>
+      </ion-list>
+      
+      @if (veicolo()?.stato === 'Preventivazione') {
+        <div class="ion-padding">
+          <ion-item>
+            <ion-input placeholder="Descrizione" #descInput></ion-input>
+          </ion-item>
+          <ion-item>
+            <ion-input type="number" placeholder="Costo €" #costoInput></ion-input>
+            <ion-button slot="end" (click)="aggiungiVoce(descInput.value, costoInput.value); descInput.value=''; costoInput.value=''">Aggiungi</ion-button>
+          </ion-item>
+        </div>
+      }
+    </ion-card>
+
+    <div class="ion-margin-top ion-padding-bottom">
+      <ion-button expand="block" color="success" (click)="avanzaStato()">
+        AVANZA A: {{ getProssimoStato() }}
+        <ion-icon slot="end" name="arrow-forward-circle"></ion-icon>
+      </ion-button>
+      <ion-button expand="block" fill="clear" color="medium" (click)="statoPrecedente()">
+        ↺ Stato Precedente
+      </ion-button>
+    </div>
+  }
+</ion-content>

@@ -1,0 +1,7 @@
+{
+  "name": "officina-safeclaim",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "angular-standalone"
+}

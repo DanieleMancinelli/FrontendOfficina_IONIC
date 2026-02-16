@@ -1,0 +1,55 @@
+<ion-header [translucent]="true">
+  <ion-toolbar color="primary">
+    <ion-title>SafeClaim Officina</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="logout()">
+        <ion-icon slot="icon-only" name="log-out-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+
+  <ion-toolbar>
+    <ion-searchbar 
+      placeholder="Cerca targa o cliente..." 
+      (ionInput)="searchTerm.set($any($event).target.value)">
+    </ion-searchbar>
+  </ion-toolbar>
+
+  <ion-toolbar>
+    <ion-item lines="none">
+      <ion-select 
+        label="Filtra stato" 
+        interface="popover" 
+        [value]="statusFilter()"
+        (ionChange)="statusFilter.set($any($event).detail.value)">
+        <ion-select-option value="Tutti">Tutti i veicoli</ion-select-option>
+        <ion-select-option value="Accettazione">Accettazione</ion-select-option>
+        <ion-select-option value="Smontaggio">Smontaggio</ion-select-option>
+        <ion-select-option value="Preventivazione">Preventivazione</ion-select-option>
+        <ion-select-option value="Riparazione">Riparazione</ion-select-option>
+        <ion-select-option value="Consegna">Consegna</ion-select-option>
+      </ion-select>
+    </ion-item>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <ion-list lines="inset">
+    @for (p of filteredPratiche(); track p.id) {
+      <ion-item button [routerLink]="['/detail', p.id]">
+        <ion-icon slot="start" name="car-outline" color="primary"></ion-icon>
+        <ion-label>
+          <h2>{{ p.targa }}</h2>
+          <p>{{ p.modello }} - {{ p.cliente }}</p>
+        </ion-label>
+        <ion-badge slot="end" [color]="getBadgeColor(p.stato)">
+          {{ p.stato }}
+        </ion-badge>
+      </ion-item>
+    } @empty {
+      <div class="ion-padding ion-text-center">
+        <ion-note>Nessuna pratica trovata.</ion-note>
+      </div>
+    }
+  </ion-list>
+</ion-content>

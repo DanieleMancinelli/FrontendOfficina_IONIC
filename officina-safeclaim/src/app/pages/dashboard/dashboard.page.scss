@@ -1,0 +1,51 @@
+ion-header {
+  ion-toolbar {
+    --background: var(--ion-color-primary);
+    --color: white;
+  }
+}
+
+/* FIX BARRA DI RICERCA */
+ion-searchbar {
+  --background: #ffffff;
+  --color: #002d35; /* Petrolio scurissimo per massima leggibilità */
+  --placeholder-color: #666666;
+  --icon-color: var(--ion-color-primary);
+  --border-radius: 12px;
+  padding: 8px 16px;
+  margin-top: 5px;
+}
+
+ion-list {
+  background: transparent;
+  padding-top: 10px;
+}
+
+ion-item {
+  --border-radius: 12px;
+  --margin-bottom: 8px;
+  --background: #ffffff;
+  margin: 8px 16px;
+  box-shadow: 0 2px 8px rgba(0, 84, 97, 0.08);
+  
+  h2 {
+    font-weight: 700;
+    color: var(--ion-color-primary);
+    letter-spacing: 0.5px;
+  }
+  
+  p {
+    color: #555;
+    font-size: 0.85rem;
+  }
+}
+
+ion-badge {
+  --padding-start: 10px;
+  --padding-end: 10px;
+  padding-top: 5px;
+  padding-bottom: 5px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  border-radius: 6px;
+}
