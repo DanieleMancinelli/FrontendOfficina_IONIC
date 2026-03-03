@@ -1,55 +1,129 @@
-<ion-header [translucent]="true">
-  <ion-toolbar color="primary">
-    <ion-title>SafeClaim Officina</ion-title>
-    <ion-buttons slot="end">
-      <ion-button (click)="logout()">
-        <ion-icon slot="icon-only" name="log-out-outline"></ion-icon>
-      </ion-button>
+<ion-header mode="md" class="ion-no-border">
+  <ion-toolbar style="--background: #088395; --color: white; --padding-top: 10px; --padding-bottom: 10px;">
+    <div style="padding-left: 16px;">
+      <h1 style="color: white; font-size: 24px; margin: 0; font-weight: bold;">Dashboard Officina</h1>
+      <p style="color: #EBF4F6; margin: 4px 0 0; font-size: 14px;">Gestione pratiche e riparazioni</p>
+    </div>
+    <ion-buttons slot="end" style="padding-right: 8px;">
+      <ion-button color="light" fill="clear"><ion-icon name="notifications-outline" slot="icon-only"></ion-icon></ion-button>
+      <ion-button color="light" fill="clear" routerLink="/login"><ion-icon name="log-out-outline" slot="icon-only"></ion-icon></ion-button>
     </ion-buttons>
-  </ion-toolbar>
-
-  <ion-toolbar>
-    <ion-searchbar 
-      placeholder="Cerca targa o cliente..." 
-      (ionInput)="searchTerm.set($any($event).target.value)">
-    </ion-searchbar>
-  </ion-toolbar>
-
-  <ion-toolbar>
-    <ion-item lines="none">
-      <ion-select 
-        label="Filtra stato" 
-        interface="popover" 
-        [value]="statusFilter()"
-        (ionChange)="statusFilter.set($any($event).detail.value)">
-        <ion-select-option value="Tutti">Tutti i veicoli</ion-select-option>
-        <ion-select-option value="Accettazione">Accettazione</ion-select-option>
-        <ion-select-option value="Smontaggio">Smontaggio</ion-select-option>
-        <ion-select-option value="Preventivazione">Preventivazione</ion-select-option>
-        <ion-select-option value="Riparazione">Riparazione</ion-select-option>
-        <ion-select-option value="Consegna">Consegna</ion-select-option>
-      </ion-select>
-    </ion-item>
   </ion-toolbar>
 </ion-header>
 
-<ion-content [fullscreen]="true">
-  <ion-list lines="inset">
-    @for (p of filteredPratiche(); track p.id) {
-      <ion-item button [routerLink]="['/detail', p.id]">
-        <ion-icon slot="start" name="car-outline" color="primary"></ion-icon>
-        <ion-label>
-          <h2>{{ p.targa }}</h2>
-          <p>{{ p.modello }} - {{ p.cliente }}</p>
-        </ion-label>
-        <ion-badge slot="end" [color]="getBadgeColor(p.stato)">
-          {{ p.stato }}
-        </ion-badge>
-      </ion-item>
-    } @empty {
-      <div class="ion-padding ion-text-center">
-        <ion-note>Nessuna pratica trovata.</ion-note>
-      </div>
-    }
-  </ion-list>
+<ion-content style="--background: #F4F4F4;">
+  <div style="max-width: 1200px; margin: 0 auto; padding: 24px 16px;">
+    
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 32px;">
+      <ion-card mode="ios" style="margin: 0; padding: 16px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+        <p style="color: #10546D; font-size: 14px; font-weight: 500; margin: 0 0 8px 0;">Totale Pratiche</p>
+        <p style="color: #088395; font-size: 30px; font-weight: bold; margin: 0;">{{stats().totale}}</p>
+      </ion-card>
+      <ion-card mode="ios" style="margin: 0; padding: 16px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+        <p style="color: #10546D; font-size: 14px; font-weight: 500; margin: 0 0 8px 0;">In Attesa</p>
+        <p style="color: #5F9598; font-size: 30px; font-weight: bold; margin: 0;">{{stats().in_attesa}}</p>
+      </ion-card>
+      <ion-card mode="ios" style="margin: 0; padding: 16px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+        <p style="color: #10546D; font-size: 14px; font-weight: 500; margin: 0 0 8px 0;">In Lavorazione</p>
+        <p style="color: #09637E; font-size: 30px; font-weight: bold; margin: 0;">{{stats().in_lavorazione}}</p>
+      </ion-card>
+      <ion-card mode="ios" style="margin: 0; padding: 16px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+        <p style="color: #10546D; font-size: 14px; font-weight: 500; margin: 0 0 8px 0;">Pronte</p>
+        <p style="color: #088395; font-size: 30px; font-weight: bold; margin: 0;">{{stats().pronte}}</p>
+      </ion-card>
+    </div>
+
+    <ion-card mode="ios" style="margin: 0 0 24px 0; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+      <ion-card-content style="padding: 24px;">
+        <div style="display: flex; gap: 12px; border-bottom: 1px solid #e5e7eb; padding-bottom: 16px; margin-bottom: 16px;">
+          <button (click)="filtroAssegnazione.set('assegnate')" [style.background]="filtroAssegnazione() === 'assegnate' ? '#088395' : 'transparent'" [style.color]="filtroAssegnazione() === 'assegnate' ? 'white' : '#4b5563'" [style.border]="filtroAssegnazione() === 'assegnate' ? 'none' : '1px solid #d1d5db'" style="flex: 1; padding: 8px 16px; border-radius: 6px; font-weight: 500; cursor: pointer;">
+            Assegnate ({{stats().totale}})
+          </button>
+          <button (click)="filtroAssegnazione.set('non_assegnate')" [style.background]="filtroAssegnazione() === 'non_assegnate' ? '#088395' : 'transparent'" [style.color]="filtroAssegnazione() === 'non_assegnate' ? 'white' : '#4b5563'" [style.border]="filtroAssegnazione() === 'non_assegnate' ? 'none' : '1px solid #d1d5db'" style="flex: 1; padding: 8px 16px; border-radius: 6px; font-weight: 500; cursor: pointer;">
+            Non Assegnate ({{stats().nuove}})
+          </button>
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 16px;">
+          <div style="flex: 1; min-width: 250px; position: relative; display: flex; align-items: center;">
+            <ion-icon name="search" style="position: absolute; left: 12px; color: #9ca3af;"></ion-icon>
+            <input type="text" placeholder="Cerca per numero pratica, targa o cliente..." (input)="searchTerm.set($any($event).target.value)" style="width: 100%; padding: 10px 10px 10px 36px; border: 1px solid #d1d5db; border-radius: 6px; outline: none;">
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            @for (stato of ['tutti', 'in_attesa', 'in_lavorazione', 'in_attesa_riconsegna']; track stato) {
+              <button (click)="filtroStato.set(stato)" [style.background]="filtroStato() === stato ? '#088395' : 'transparent'" [style.color]="filtroStato() === stato ? 'white' : '#4b5563'" [style.border]="filtroStato() === stato ? 'none' : '1px solid #d1d5db'" style="padding: 8px 16px; border-radius: 6px; font-weight: 500; cursor: pointer;">
+                {{ stato === 'tutti' ? 'Tutte' : getStatoLabel(stato) }}
+              </button>
+            }
+          </div>
+        </div>
+      </ion-card-content>
+    </ion-card>
+
+    <h2 style="font-size: 20px; font-weight: 500; margin-bottom: 16px; color: #111827;">
+      {{ filtroAssegnazione() === 'assegnate' ? 'Pratiche Assegnate' : 'Pratiche Non Assegnate' }} ({{filteredPratiche().length}})
+    </h2>
+
+    <div style="display: flex; flex-direction: column; gap: 16px;">
+      @for (p of filteredPratiche(); track p.id) {
+        <ion-card mode="ios" [routerLink]="p.assegnata ? ['/detail', p.id] : null" style="margin: 0; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); cursor: {{ p.assegnata ? 'pointer' : 'default' }}; transition: box-shadow 0.2s;">
+          <ion-card-content style="padding: 24px;">
+            <div style="display: flex; flex-direction: column; gap: 16px;">
+              <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                  <span style="font-size: 18px; font-weight: 500; color: #111827;">{{p.numero}}</span>
+                  <ion-badge [color]="getBadgeColor(p.stato)" style="font-weight: 500; padding: 4px 8px; border-radius: 4px;">{{getStatoLabel(p.stato)}}</ion-badge>
+                  @if (!p.assegnata) {
+                    <span style="background: #F3F4F4; color: #10546D; border: 1px solid #7AB2B2; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 500;">Da Assegnare</span>
+                  }
+                </div>
+                
+                <div style="display: flex; gap: 8px;">
+                  @if (p.assegnata) {
+                    <ion-button fill="solid" style="--background: #f3f4f6; --color: #111827; --box-shadow: none;">Visualizza</ion-button>
+                  } @else {
+                    <ion-button (click)="accetta(p.id, $event)" color="success" style="--box-shadow: none;"><ion-icon name="checkmark" slot="start"></ion-icon> Accetta</ion-button>
+                    <ion-button (click)="rifiuta(p.id, $event)" fill="outline" color="danger"><ion-icon name="close" slot="start"></ion-icon> Rifiuta</ion-button>
+                  }
+                </div>
+              </div>
+
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-top: 8px;">
+                <div style="display: flex; gap: 8px;">
+                  <ion-icon name="car-outline" style="color: #9ca3af; font-size: 18px; margin-top: 2px;"></ion-icon>
+                  <div>
+                    <p style="color: #4b5563; font-size: 14px; margin: 0 0 2px 0;">Veicolo</p>
+                    <p style="color: #111827; font-size: 14px; font-weight: 500; margin: 0 0 2px 0;">{{p.veicolo.marca}} {{p.veicolo.modello}}</p>
+                    <p style="color: #6b7280; font-size: 14px; margin: 0;">{{p.veicolo.targa}}</p>
+                  </div>
+                </div>
+                <div style="display: flex; gap: 8px;">
+                  <ion-icon name="person-outline" style="color: #9ca3af; font-size: 18px; margin-top: 2px;"></ion-icon>
+                  <div>
+                    <p style="color: #4b5563; font-size: 14px; margin: 0 0 2px 0;">Cliente</p>
+                    <p style="color: #111827; font-size: 14px; font-weight: 500; margin: 0 0 2px 0;">{{p.automobilista.nome}} {{p.automobilista.cognome}}</p>
+                    <p style="color: #6b7280; font-size: 14px; margin: 0;">{{p.automobilista.telefono}}</p>
+                  </div>
+                </div>
+                <div style="display: flex; gap: 8px;">
+                  <ion-icon name="calendar-outline" style="color: #9ca3af; font-size: 18px; margin-top: 2px;"></ion-icon>
+                  <div>
+                    <p style="color: #4b5563; font-size: 14px; margin: 0 0 2px 0;">Data Apertura</p>
+                    <p style="color: #111827; font-size: 14px; font-weight: 500; margin: 0 0 2px 0;">{{ p.dataApertura | date:'dd/MM/yyyy' }}</p>
+                    <p style="color: #6b7280; font-size: 14px; margin: 0;">Importo: €{{p.preventivo.importoTotale.toFixed(2)}}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </ion-card-content>
+        </ion-card>
+      } @empty {
+        <ion-card mode="ios">
+          <ion-card-content style="padding: 48px; text-align: center;">
+            <p style="color: #6b7280; font-size: 16px;">Nessuna pratica trovata</p>
+          </ion-card-content>
+        </ion-card>
+      }
+    </div>
+  </div>
 </ion-content>

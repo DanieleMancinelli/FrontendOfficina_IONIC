@@ -1,28 +1,48 @@
-<ion-content class="ion-padding ion-text-center">
-  <div class="login-wrapper" style="margin-top: 20%;">
-    <div class="logo-section">
-      <ion-icon name="car-sport-outline" color="primary"></ion-icon>
-      <h1>SafeClaim</h1>
-      <p>Gestione Carrozzeria</p>
-    </div>
+<ion-content style="--background: #F4F4F4;">
+  <div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: linear-gradient(to bottom right, #088395, #09637E); opacity: 0.1;"></div>
+  
+  <div style="min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; position: relative; z-index: 10;">
+    <ion-card mode="ios" style="width: 100%; max-width: 440px; border-radius: 12px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04); padding-bottom: 24px;">
+      
+      <div style="text-align: center; padding: 32px 24px 16px;">
+        <div style="width: 80px; height: 80px; background: #088395; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px;">
+          <ion-icon name="lock-closed" style="font-size: 40px; color: white;"></ion-icon>
+        </div>
+        <h1 style="color: #088395; font-size: 28px; font-weight: bold; margin: 0;">Officina Autorizzata</h1>
+        <p style="color: #4b5563; margin-top: 8px; font-size: 16px;">Sistema di Gestione Pratiche</p>
+      </div>
 
-    <ion-card mode="ios">
-      <ion-card-content>
-        <ion-item lines="full">
-          <ion-label position="stacked">Username</ion-label>
-          <ion-input type="text" placeholder="Inserisci username" #user></ion-input>
-        </ion-item>
+      <ion-card-content style="padding: 0 24px;">
+        <div style="margin-bottom: 24px;">
+          <label style="color: #10546D; font-weight: 500; font-size: 14px; display: block; margin-bottom: 8px;">Username</label>
+          <div style="position: relative; border: 1px solid #7AB2B2; border-radius: 8px; background: white; display: flex; align-items: center; padding: 0 12px; height: 48px;">
+            <ion-icon name="person" style="color: #9ca3af; font-size: 20px; margin-right: 12px;"></ion-icon>
+            <input type="text" placeholder="Inserisci username" #user style="border: none; outline: none; width: 100%; font-size: 16px; background: transparent;">
+          </div>
+        </div>
 
-        <ion-item lines="full" class="ion-margin-top">
-          <ion-label position="stacked">Password</ion-label>
-          <ion-input type="password" placeholder="Inserisci password" #pass></ion-input>
-        </ion-item>
+        <div style="margin-bottom: 24px;">
+          <label style="color: #10546D; font-weight: 500; font-size: 14px; display: block; margin-bottom: 8px;">Password</label>
+          <div style="position: relative; border: 1px solid #7AB2B2; border-radius: 8px; background: white; display: flex; align-items: center; padding: 0 12px; height: 48px;">
+            <ion-icon name="lock-closed" style="color: #9ca3af; font-size: 20px; margin-right: 12px;"></ion-icon>
+            <input type="password" placeholder="Inserisci password" #pass style="border: none; outline: none; width: 100%; font-size: 16px; background: transparent;">
+          </div>
+        </div>
 
-        <ion-button expand="block" shape="round" class="ion-margin-top" (click)="doLogin(user.value, pass.value)">
-          Accedi
-          <ion-icon slot="end" name="log-in-outline"></ion-icon>
-        </ion-button>
+        <button (click)="doLogin(user.value, pass.value)" [disabled]="isLoading" style="width: 100%; background: #088395; color: white; border: none; border-radius: 8px; height: 48px; font-size: 16px; font-weight: 500; cursor: pointer;">
+          {{ isLoading ? 'Accesso in corso...' : 'Accedi' }}
+        </button>
+
+        <div style="background: #EBF4F6; border: 1px solid #7AB2B2; border-radius: 8px; padding: 16px; margin-top: 24px; font-size: 14px;">
+          <p style="color: #10546D; font-weight: 600; margin: 0 0 8px 0;">Credenziali Demo:</p>
+          <p style="margin: 0 0 4px 0; color: #4b5563;">Username: <code style="font-family: monospace; font-size: 14px;">officina</code></p>
+          <p style="margin: 0; color: #4b5563;">Password: <code style="font-family: monospace; font-size: 14px;">demo</code></p>
+        </div>
       </ion-card-content>
     </ion-card>
+
+    <div style="position: absolute; bottom: 16px; text-align: center; width: 100%;">
+      <p style="color: #4b5563; font-size: 14px; margin: 0;">© 2026 Officina Autorizzata - Sistema Gestione Pratiche</p>
+    </div>
   </div>
 </ion-content>

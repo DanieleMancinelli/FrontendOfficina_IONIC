@@ -1,91 +1,179 @@
-<ion-header>
-  <ion-toolbar color="primary">
+<ion-header mode="md" class="ion-no-border">
+  <ion-toolbar style="--background: #088395; --color: white; --padding-top: 10px; --padding-bottom: 10px;">
     <ion-buttons slot="start">
-      <ion-back-button defaultHref="/dashboard"></ion-back-button>
+      <ion-button color="light" fill="clear" (click)="goBack()">
+        <ion-icon name="arrow-back-outline" slot="icon-only"></ion-icon>
+      </ion-button>
     </ion-buttons>
-    <ion-title>{{ veicolo()?.targa }}</ion-title>
+    
+    <div>
+      <h1 style="color: white; font-size: 22px; margin: 0; font-weight: bold;">Dettaglio Pratica</h1>
+      <p style="color: #EBF4F6; margin: 4px 0 0; font-size: 14px;">{{veicolo()?.numero}}</p>
+    </div>
+
+    <ion-buttons slot="end" style="padding-right: 8px;">
+      <ion-button color="light" fill="clear"><ion-icon name="notifications-outline" slot="icon-only"></ion-icon></ion-button>
+      <ion-button color="light" fill="clear" (click)="logout()"><ion-icon name="log-out-outline" slot="icon-only"></ion-icon></ion-button>
+    </ion-buttons>
   </ion-toolbar>
 </ion-header>
 
-<ion-content class="ion-padding">
+<ion-content style="--background: #F4F4F4;">
   @if (veicolo()) {
-    <ion-card mode="ios" class="ion-no-margin ion-margin-bottom">
-      <ion-card-header>
-        <ion-card-title>{{ veicolo()?.modello }}</ion-card-title>
-        <ion-badge color="primary">{{ veicolo()?.stato }}</ion-badge>
-      </ion-card-header>
-      <ion-card-content>
-        <p><strong>Danno:</strong> {{ veicolo()?.descrizioneDanno }}</p>
-      </ion-card-content>
-    </ion-card>
-
-    <h3 class="section-title">📸 Foto Documentazione</h3>
-    <ion-card mode="ios" class="ion-no-margin ion-margin-bottom">
-      <ion-card-content>
-        <div style="display: flex; gap: 10px; margin-bottom: 15px;">
-          <ion-select label="Fase" label-placement="stacked" #fSelect value="Lavorazione" style="flex: 1;">
-            <ion-select-option value="Ingresso">Ingresso</ion-select-option>
-            <ion-select-option value="Lavorazione">Lavorazione</ion-select-option>
-            <ion-select-option value="Uscita">Uscita</ion-select-option>
-          </ion-select>
-          <input type="file" #fInput (change)="uploadFoto($event, fSelect.value)" style="display:none" accept="image/*">
-          <ion-button (click)="fInput.click()">Carica</ion-button>
-        </div>
-
-        <div class="photo-grid">
-          @for (f of veicolo()?.foto; track f.timestamp) {
-            <div class="photo-container">
-              <img [src]="f.url">
-              <span class="fase-label">{{ f.fase }}</span>
-              <!-- TASTINO X PER RIMUOVERE -->
-              <button class="remove-btn" (click)="rimuoviFoto(f.timestamp)">
-                <ion-icon name="close-outline"></ion-icon>
+    <div style="max-width: 1200px; margin: 0 auto; padding: 24px 16px;">
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px;">
+        
+        <div style="display: flex; flex-direction: column; gap: 24px; grid-column: span 2;">
+          
+          <ion-card mode="ios" style="margin: 0; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+            <ion-card-header>
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <ion-card-title style="font-size: 20px; font-weight: 500;">Stato Pratica</ion-card-title>
+                <ion-badge [color]="getBadgeColor(veicolo()?.stato)" style="padding: 6px 10px; font-size: 14px; border-radius: 6px;">
+                  {{getStatoLabel(veicolo()?.stato)}}
+                </ion-badge>
+              </div>
+            </ion-card-header>
+            <ion-card-content>
+              <div style="display: flex; gap: 12px;">
+                @if (nextStato()) {
+                  <button (click)="cambiaStato(nextStato())" style="flex: 1; background: #111827; color: white; border: none; border-radius: 6px; padding: 10px; font-weight: 500; display: flex; justify-content: center; align-items: center; gap: 8px; cursor: pointer;">
+                    <ion-icon name="checkmark-circle"></ion-icon>
+                    Passa a: {{getStatoLabel(nextStato())}}
+                  </button>
+                }
+                @if (veicolo()?.stato === 'completata') {
+                  <button disabled style="flex: 1; background: transparent; color: #9ca3af; border: 1px solid #e5e7eb; border-radius: 6px; padding: 10px; font-weight: 500; display: flex; justify-content: center; align-items: center; gap: 8px; cursor: not-allowed;">
+                    <ion-icon name="checkmark-circle"></ion-icon> Pratica Completata
+                  </button>
+                }
+              </div>
+              <button (click)="showComm.set(!showComm())" style="width: 100%; margin-top: 12px; background: transparent; color: #111827; border: 1px solid #d1d5db; border-radius: 6px; padding: 10px; font-weight: 500; display: flex; justify-content: center; align-items: center; gap: 8px; cursor: pointer;">
+                <ion-icon name="chatbox-ellipses-outline"></ion-icon>
+                {{ showComm() ? 'Nascondi' : 'Comunica con' }} il Cliente
               </button>
-            </div>
-          }
-        </div>
-      </ion-card-content>
-    </ion-card>
 
-    <h3 class="section-title">💰 Preventivo</h3>
-    <ion-card mode="ios" class="ion-no-margin ion-margin-bottom">
-      <ion-list>
-        @for (v of veicolo()?.vociPreventivo; track $index) {
-          <ion-item>
-            <ion-label>{{ v.descrizione }}</ion-label>
-            <ion-text slot="end" class="price-tag">{{ v.costo }}€</ion-text>
-            <ion-button slot="end" fill="clear" color="danger" (click)="rimuoviVoce($index)">
-              <ion-icon name="close-circle"></ion-icon>
-            </ion-button>
-          </ion-item>
-        }
-        <ion-item color="light">
-          <ion-label><strong>Totale (IVA incl.)</strong></ion-label>
-          <ion-text slot="end"><strong>{{ calcolaTotale() | number:'1.2-2' }}€</strong></ion-text>
-        </ion-item>
-      </ion-list>
-      
-      @if (veicolo()?.stato === 'Preventivazione') {
-        <div class="ion-padding">
-          <ion-item>
-            <ion-input placeholder="Descrizione" #descInput></ion-input>
-          </ion-item>
-          <ion-item>
-            <ion-input type="number" placeholder="Costo €" #costoInput></ion-input>
-            <ion-button slot="end" (click)="aggiungiVoce(descInput.value, costoInput.value); descInput.value=''; costoInput.value=''">Aggiungi</ion-button>
-          </ion-item>
-        </div>
-      }
-    </ion-card>
+              @if (showComm()) {
+                <div style="margin-top: 16px; padding: 16px; background: #EBF4F6; border-radius: 8px;">
+                  <label style="font-size: 14px; font-weight: 600; color: #061E29; display: block; margin-bottom: 8px;">Messaggio per il cliente</label>
+                  <textarea #msg placeholder="Es: Il veicolo è pronto..." rows="4" style="width: 100%; padding: 12px; border: 1px solid #d1d5db; border-radius: 6px; background: white; margin-bottom: 12px; resize: none;"></textarea>
+                  <div style="display: flex; gap: 8px;">
+                    <button (click)="inviaMsg(msg)" style="flex: 1; background: #111827; color: white; border: none; border-radius: 6px; padding: 10px; font-weight: 500; display: flex; justify-content: center; align-items: center; gap: 8px; cursor: pointer;">
+                      <ion-icon name="mail"></ion-icon> Invia Email
+                    </button>
+                    <button (click)="showComm.set(false)" style="flex: 1; background: transparent; color: #111827; border: 1px solid #d1d5db; border-radius: 6px; padding: 10px; font-weight: 500; cursor: pointer;">
+                      Annulla
+                    </button>
+                  </div>
+                </div>
+              }
+            </ion-card-content>
+          </ion-card>
 
-    <div class="ion-margin-top ion-padding-bottom">
-      <ion-button expand="block" color="success" (click)="avanzaStato()">
-        AVANZA A: {{ getProssimoStato() }}
-        <ion-icon slot="end" name="arrow-forward-circle"></ion-icon>
-      </ion-button>
-      <ion-button expand="block" fill="clear" color="medium" (click)="statoPrecedente()">
-        ↺ Stato Precedente
-      </ion-button>
+          <ion-card mode="ios" style="margin: 0; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+            <ion-card-header>
+              <ion-card-title style="font-size: 18px; font-weight: 500; display: flex; align-items: center; gap: 8px;">
+                <ion-icon name="car-outline" style="color: #088395;"></ion-icon> Informazioni Veicolo
+              </ion-card-title>
+            </ion-card-header>
+            <ion-card-content>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                <div><p style="color: #6b7280; font-size: 14px; margin: 0;">Targa</p><p style="font-size: 18px; font-weight: 600; color: #111827; margin: 4px 0 0;">{{veicolo()?.veicolo?.targa}}</p></div>
+                <div><p style="color: #6b7280; font-size: 14px; margin: 0;">Marca</p><p style="font-size: 16px; font-weight: 500; color: #111827; margin: 4px 0 0;">{{veicolo()?.veicolo?.marca}}</p></div>
+                <div><p style="color: #6b7280; font-size: 14px; margin: 0;">Modello</p><p style="font-size: 16px; font-weight: 500; color: #111827; margin: 4px 0 0;">{{veicolo()?.veicolo?.modello}}</p></div>
+                <div><p style="color: #6b7280; font-size: 14px; margin: 0;">Data Arrivo</p><p style="font-size: 16px; font-weight: 500; color: #111827; margin: 4px 0 0; display: flex; align-items: center; gap: 4px;"><ion-icon name="calendar-outline" style="color: #7AB2B2;"></ion-icon> {{veicolo()?.dataApertura | date:'dd/MM/yyyy'}}</p></div>
+              </div>
+            </ion-card-content>
+          </ion-card>
+
+          <ion-card mode="ios" style="margin: 0; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+            <ion-card-header>
+              <ion-card-title style="font-size: 18px; font-weight: 500; display: flex; align-items: center; gap: 8px;">
+                <ion-icon name="person-outline" style="color: #088395;"></ion-icon> Informazioni Cliente
+              </ion-card-title>
+            </ion-card-header>
+            <ion-card-content style="display: flex; flex-direction: column; gap: 12px;">
+              <div style="display: flex; align-items: center; gap: 8px;"><ion-icon name="person-outline" style="color: #9ca3af;"></ion-icon> <span style="font-weight: 600; color: #111827;">{{veicolo()?.automobilista?.nome}} {{veicolo()?.automobilista?.cognome}}</span></div>
+              <div style="display: flex; align-items: center; gap: 8px;"><ion-icon name="call-outline" style="color: #9ca3af;"></ion-icon> <span style="color: #088395;">{{veicolo()?.automobilista?.telefono}}</span></div>
+              <div style="display: flex; align-items: center; gap: 8px;"><ion-icon name="mail-outline" style="color: #9ca3af;"></ion-icon> <span style="color: #088395;">{{veicolo()?.automobilista?.email}}</span></div>
+            </ion-card-content>
+          </ion-card>
+
+          <ion-card mode="ios" style="margin: 0; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+            <ion-card-header>
+              <ion-card-title style="font-size: 18px; font-weight: 500; display: flex; align-items: center; gap: 8px;">
+                <ion-icon name="document-text-outline" style="color: #088395;"></ion-icon> Dettagli Riparazione
+              </ion-card-title>
+            </ion-card-header>
+            <ion-card-content>
+              <p style="color: #6b7280; font-size: 14px; margin: 0 0 8px 0;">Descrizione Danni</p>
+              <p style="background: #EBF4F6; padding: 12px; border-radius: 6px; font-size: 14px; color: #111827; margin: 0 0 16px 0;">{{veicolo()?.descrizione || 'Nessuna descrizione'}}</p>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; border-top: 1px solid #e5e7eb; padding-top: 12px;">
+                <div><p style="color: #6b7280; font-size: 14px; margin: 0;">Perito Assicurativo</p><p style="font-weight: 600; color: #111827; margin: 4px 0 0;">{{veicolo()?.perito}}</p></div>
+                <div><p style="color: #6b7280; font-size: 14px; margin: 0;">Compagnia</p><p style="font-weight: 600; color: #111827; margin: 4px 0 0;">{{veicolo()?.compagnia}}</p></div>
+              </div>
+            </ion-card-content>
+          </ion-card>
+
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 24px;">
+          
+          <ion-card mode="ios" style="margin: 0; border: 2px solid #088395; border-radius: 8px;">
+            <ion-card-header style="background: #EBF4F6;">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <ion-card-title style="color: #088395; font-size: 18px; font-weight: 500;">Preventivo</ion-card-title>
+                <ion-icon name="document-text-outline" style="color: #088395; font-size: 20px;"></ion-icon>
+              </div>
+            </ion-card-header>
+            <ion-card-content style="padding: 24px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e5e7eb; padding-bottom: 12px; margin-bottom: 12px;">
+                <span style="color: #4b5563;">Importo Totale</span>
+                <span style="font-size: 24px; font-weight: bold; color: #088395;">€{{veicolo()?.preventivo?.importoTotale?.toFixed(2)}}</span>
+              </div>
+              <div style="display: flex; justify-content: space-between; font-size: 14px;">
+                <span style="color: #6b7280;">ID Preventivo</span>
+                <span style="font-family: monospace;">{{veicolo()?.preventivo?.id}}</span>
+              </div>
+              <button style="width: 100%; margin-top: 16px; background: transparent; color: #111827; border: 1px solid #d1d5db; border-radius: 6px; padding: 10px; font-weight: 500; display: flex; justify-content: center; align-items: center; gap: 8px; cursor: pointer;">
+                <ion-icon name="download-outline"></ion-icon> Scarica PDF
+              </button>
+            </ion-card-content>
+          </ion-card>
+
+          <ion-card mode="ios" style="margin: 0; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+            <ion-card-header>
+              <ion-card-title style="font-size: 18px; font-weight: 500; display: flex; align-items: center; gap: 8px;">
+                <ion-icon name="time-outline" style="color: #088395;"></ion-icon> Timeline
+              </ion-card-title>
+            </ion-card-header>
+            <ion-card-content>
+              <div style="display: flex; flex-direction: column; gap: 16px;">
+                @for (stato of ['non_assegnata', 'in_attesa', 'in_lavorazione', 'in_attesa_riconsegna', 'completata']; track stato; let i = $index) {
+                  <div style="display: flex; gap: 12px; align-items: flex-start;">
+                    <div style="width: 32px; height: 32px; border-radius: 50%; display: flex; justify-content: center; align-items: center; flex-shrink: 0; 
+                                background: {{ (['non_assegnata', 'in_attesa', 'in_lavorazione', 'in_attesa_riconsegna', 'completata'].indexOf(veicolo()?.stato || '') >= i) ? '#088395' : '#e5e7eb' }}; 
+                                color: {{ (['non_assegnata', 'in_attesa', 'in_lavorazione', 'in_attesa_riconsegna', 'completata'].indexOf(veicolo()?.stato || '') >= i) ? 'white' : '#9ca3af' }};">
+                      @if (['non_assegnata', 'in_attesa', 'in_lavorazione', 'in_attesa_riconsegna', 'completata'].indexOf(veicolo()?.stato || '') >= i) {
+                        <ion-icon name="checkmark-outline"></ion-icon>
+                      } @else {
+                        <span style="font-size: 12px; font-weight: bold;">{{i + 1}}</span>
+                      }
+                    </div>
+                    <div>
+                      <p style="margin: 0; font-weight: 600; color: {{ (veicolo()?.stato === stato) ? '#088395' : (['non_assegnata', 'in_attesa', 'in_lavorazione', 'in_attesa_riconsegna', 'completata'].indexOf(veicolo()?.stato || '') > i ? '#374151' : '#9ca3af') }};">{{getStatoLabel(stato)}}</p>
+                      @if (veicolo()?.stato === stato) {
+                        <p style="margin: 4px 0 0 0; font-size: 12px; color: #6b7280;">Stato attuale</p>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+            </ion-card-content>
+          </ion-card>
+
+        </div>
+      </div>
     </div>
   }
 </ion-content>

@@ -1,80 +1,93 @@
-import { Component, inject, computed } from '@angular/core';
+import { Component, signal, inject, OnInit, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { IonicModule } from '@ionic/angular';
-import { ActivatedRoute } from '@angular/router';
+import { IonicModule, ToastController, NavController } from '@ionic/angular';
+import { ActivatedRoute, RouterModule } from '@angular/router';
 import { WorkshopService } from '../../services/workshop';
+import { Pratica } from '../../models/pratica';
 import { addIcons } from 'ionicons';
-import { camera, closeOutline, closeCircle, arrowForwardCircle, refreshOutline } from 'ionicons/icons';
+import {
+  arrowBackOutline, notificationsOutline, logOutOutline, checkmarkCircle,
+  chatboxEllipsesOutline, mail, carOutline, calendarOutline, personOutline,
+  callOutline, mailOutline, documentTextOutline, downloadOutline, timeOutline,
+  checkmarkOutline
+} from 'ionicons/icons';
 
 @Component({
   selector: 'app-detail',
   templateUrl: './detail.page.html',
-  styleUrls: ['./detail.page.scss'],
   standalone: true,
-  imports: [IonicModule, CommonModule, FormsModule]
+  imports: [IonicModule, CommonModule, RouterModule]
 })
-export class DetailPage {
+export class DetailPage implements OnInit {
   private route = inject(ActivatedRoute);
-  public workshopService = inject(WorkshopService);
+  private ws = inject(WorkshopService);
+  private toast = inject(ToastController);
+  private nav = inject(NavController);
 
-  id = Number(this.route.snapshot.paramMap.get('id'));
-  veicolo = computed(() => this.workshopService.pratiche().find(p => p.id === this.id));
-  stati: any[] = ['Accettazione', 'Smontaggio', 'Preventivazione', 'Attesa Perito', 'Riparazione', 'Verniciatura', 'Lavaggio', 'Consegna'];
+  veicolo = signal<Pratica | undefined>(undefined);
+  showComm = signal(false);
 
   constructor() {
-    // Registriamo closeOutline per la X sulle foto
-    addIcons({ camera, closeOutline, closeCircle, arrowForwardCircle, refreshOutline });
+    // Registrazione esplicita delle icone
+    addIcons({
+      arrowBackOutline, notificationsOutline, logOutOutline, checkmarkCircle,
+      chatboxEllipsesOutline, mail, carOutline, calendarOutline, personOutline,
+      callOutline, mailOutline, documentTextOutline, downloadOutline, timeOutline,
+      checkmarkOutline
+    });
   }
 
-  uploadFoto(ev: any, fase: any) {
-    const file = ev.target.files[0];
-    if (file) {
-      const r = new FileReader();
-      r.onload = (e: any) => {
-        this.workshopService.addFoto(this.id, { 
-          url: e.target.result, 
-          fase: fase, 
-          timestamp: Date.now().toString() 
-        });
-      };
-      r.readAsDataURL(file);
+  ngOnInit() {
+    const id = this.route.snapshot.paramMap.get('id');
+    if (id) {
+      const p = this.ws.pratiche().find(pr => pr.id === id);
+      this.veicolo.set(p);
     }
   }
 
-  rimuoviFoto(ts: string) { this.workshopService.removeFoto(this.id, ts); }
-  
-  aggiungiVoce(d: any, c: any) {
-    if(d && c) {
-      this.workshopService.addVocePreventivo(this.id, { 
-        descrizione: String(d), 
-        costo: parseFloat(String(c)) 
-      });
-    }
-  }
-
-  rimuoviVoce(i: number) { this.workshopService.removeVocePreventivo(this.id, i); }
-
-  calcolaTotale() {
-    const voci = this.veicolo()?.vociPreventivo || [];
-    const totaleSenzaIva = voci.reduce((acc, curr) => acc + curr.costo, 0);
-    return totaleSenzaIva * 1.22;
-  }
-
-  getProssimoStato() {
-    const attuale = this.veicolo()?.stato;
-    const idx = this.stati.indexOf(attuale);
-    return idx < this.stati.length - 1 ? this.stati[idx + 1] : 'Finito';
-  }
-
-  avanzaStato() {
-    const p = this.getProssimoStato();
-    if(p !== 'Finito') this.workshopService.updateStato(this.id, p);
-  }
-
-  statoPrecedente() {
+  nextStato = computed(() => {
     const s = this.veicolo()?.stato;
-    const idx = this.stati.indexOf(s);
-    if (idx > 0) this.workshopService.updateStato(this.id, this.stati[idx - 1]);
+    if (s === 'non_assegnata') return 'in_attesa';
+    if (s === 'in_attesa') return 'in_lavorazione';
+    if (s === 'in_lavorazione') return 'in_attesa_riconsegna';
+    if (s === 'in_attesa_riconsegna') return 'completata';
+    return null;
+  });
+
+  getStatoLabel(s: string | undefined | null) {
+    if (!s) return '';
+    const labels: any = { 'non_assegnata': 'Nuova', 'in_attesa': 'In Attesa', 'in_lavorazione': 'In Lavorazione', 'in_attesa_riconsegna': 'Pronta', 'completata': 'Completata' };
+    return labels[s] || s;
+  }
+
+  getBadgeColor(s: string | undefined | null) {
+    if (s === 'in_lavorazione') return 'primary';
+    if (s === 'in_attesa_riconsegna') return 'success';
+    if (s === 'in_attesa') return 'warning';
+    return 'medium';
+  }
+
+  async cambiaStato(nuovo: any) {
+    const id = this.veicolo()?.id;
+    if (id && nuovo) {
+      this.ws.updateStato(id, nuovo);
+      this.veicolo.set({ ...this.veicolo()!, stato: nuovo });
+      (await this.toast.create({ message: 'Stato aggiornato', duration: 2000, color: 'success' })).present();
+    }
+  }
+
+  async inviaMsg(msg: any) {
+    if (!msg.value.trim()) return;
+    (await this.toast.create({ message: 'Email inviata al cliente', duration: 2000, color: 'success' })).present();
+    msg.value = '';
+    this.showComm.set(false);
+  }
+
+  goBack() {
+    this.nav.navigateBack('/dashboard');
+  }
+
+  logout() {
+    this.nav.navigateRoot('/login');
   }
 }

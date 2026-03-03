@@ -1,50 +1,78 @@
-import { Component, inject, signal, computed } from '@angular/core';
+import { Component, signal, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { IonicModule } from '@ionic/angular';
-import { Router, RouterModule } from '@angular/router';
+import { IonicModule, NavController, ToastController } from '@ionic/angular';
 import { WorkshopService } from '../../services/workshop';
+import { RouterModule } from '@angular/router';
+import { addIcons } from 'ionicons';
+import { 
+  notificationsOutline, logOutOutline, search, checkmark, 
+  close, carOutline, personOutline, calendarOutline, notifications, logOut
+} from 'ionicons/icons';
 
 @Component({
   selector: 'app-dashboard',
   templateUrl: './dashboard.page.html',
-  styleUrls: ['./dashboard.page.scss'],
   standalone: true,
-  imports: [IonicModule, CommonModule, FormsModule, RouterModule]
+  imports: [IonicModule, CommonModule, RouterModule]
 })
 export class DashboardPage {
-  public workshopService = inject(WorkshopService);
-  private router = inject(Router);
+  ws = inject(WorkshopService);
+  nav = inject(NavController);
+  toast = inject(ToastController);
 
   searchTerm = signal('');
-  statusFilter = signal('Tutti');
+  filtroStato = signal('tutti');
+  filtroAssegnazione = signal<'assegnate' | 'non_assegnate'>('assegnate');
 
-  // Adesso filtra SOLO per targa
+  constructor() {
+    // Registrazione esplicita delle icone
+    addIcons({ 
+      notificationsOutline, logOutOutline, search, checkmark, 
+      close, carOutline, personOutline, calendarOutline, notifications, logOut
+    });
+  }
+
   filteredPratiche = computed(() => {
-    const term = this.searchTerm().toLowerCase();
-    const filter = this.statusFilter();
-    
-    return this.workshopService.pratiche().filter(p => {
-      const matchTarga = p.targa.toLowerCase().includes(term);
-      const matchStatus = filter === 'Tutti' || p.stato === filter;
-      return matchTarga && matchStatus;
+    return this.ws.pratiche().filter(p => {
+      const matchSearch = p.numero.toLowerCase().includes(this.searchTerm().toLowerCase()) || 
+                          p.veicolo.targa.toLowerCase().includes(this.searchTerm().toLowerCase()) ||
+                          p.automobilista.nome.toLowerCase().includes(this.searchTerm().toLowerCase()) ||
+                          p.automobilista.cognome.toLowerCase().includes(this.searchTerm().toLowerCase());
+      const matchStato = this.filtroStato() === 'tutti' || p.stato === this.filtroStato();
+      const matchAssegnazione = this.filtroAssegnazione() === 'assegnate' ? p.assegnata : !p.assegnata;
+      return matchSearch && matchStato && matchAssegnazione;
     });
   });
 
-  getBadgeColor(stato: string) {
-    const colors: any = {
-      'Accettazione': 'medium',
-      'Smontaggio': 'warning',
-      'Preventivazione': 'tertiary',
-      'Riparazione': 'primary',
-      'Consegna': 'success',
-      'Annullata': 'danger'
-    };
-    return colors[stato] || 'light';
+  stats = computed(() => ({
+    totale: this.ws.pratiche().filter(p => p.assegnata).length,
+    in_attesa: this.ws.pratiche().filter(p => p.stato === 'in_attesa' && p.assegnata).length,
+    in_lavorazione: this.ws.pratiche().filter(p => p.stato === 'in_lavorazione' && p.assegnata).length,
+    pronte: this.ws.pratiche().filter(p => p.stato === 'in_attesa_riconsegna' && p.assegnata).length,
+    nuove: this.ws.pratiche().filter(p => !p.assegnata).length
+  }));
+
+  getBadgeColor(s: string) {
+    if (s === 'in_lavorazione') return 'primary';
+    if (s === 'in_attesa_riconsegna') return 'success';
+    if (s === 'in_attesa') return 'warning';
+    return 'medium';
   }
 
-  logout() {
-    localStorage.removeItem('currentUser');
-    this.router.navigate(['/login']);
+  getStatoLabel(s: string) {
+    const labels: any = { 'non_assegnata': 'Nuova', 'in_attesa': 'In Attesa', 'in_lavorazione': 'In Lavorazione', 'in_attesa_riconsegna': 'Pronta', 'completata': 'Completata' };
+    return labels[s] || s;
+  }
+
+  async accetta(id: string, ev: Event) {
+    ev.stopPropagation();
+    this.ws.acceptPratica(id);
+    (await this.toast.create({ message: 'Pratica accettata e assegnata', duration: 2000, color: 'success' })).present();
+  }
+
+  async rifiuta(id: string, ev: Event) {
+    ev.stopPropagation();
+    this.ws.refusePratica(id);
+    (await this.toast.create({ message: 'Pratica rifiutata', duration: 2000, color: 'danger' })).present();
   }
 }
